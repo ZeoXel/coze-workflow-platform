@@ -1,0 +1,846 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>工作流管理后台</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="admin-styles.css">
+    <style>
+        /* 页面保护样式 */
+        .page-protection {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 9999;
+            color: white;
+        }
+        
+        .protection-content {
+            text-align: center;
+            padding: 40px;
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 16px;
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+        }
+        
+        .protection-spinner {
+            width: 40px;
+            height: 40px;
+            border: 4px solid rgba(255, 255, 255, 0.3);
+            border-top: 4px solid white;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 20px;
+        }
+        
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+        
+        .protection-message {
+            font-size: 18px;
+            font-weight: 500;
+            margin-bottom: 10px;
+        }
+        
+        .protection-submessage {
+            font-size: 14px;
+            opacity: 0.8;
+        }
+        
+        /* 隐藏主要内容直到认证完成 */
+        .admin-header,
+        .admin-main {
+            display: none;
+        }
+        
+        .authenticated .admin-header,
+        .authenticated .admin-main {
+            display: block;
+        }
+        
+        .authenticated .page-protection {
+            display: none;
+        }
+    </style>
+</head>
+<body>
+    <!-- 页面保护层 -->
+    <div class="page-protection" id="page-protection">
+        <div class="protection-content">
+            <div class="protection-spinner"></div>
+            <div class="protection-message">验证访问权限</div>
+            <div class="protection-submessage">正在检查登录状态...</div>
+        </div>
+    </div>
+    <!-- 顶部导航栏 -->
+    <header class="admin-header">
+        <div class="admin-header-container">
+            <div class="admin-logo">
+                <i class="fas fa-cogs"></i>
+                <span>工作流管理后台</span>
+            </div>
+            <nav class="admin-nav">
+                <a href="#" class="admin-nav-item active" data-page="workflows">
+                    <i class="fas fa-list"></i>
+                    工作流管理
+                </a>
+                <a href="#" class="admin-nav-item" data-page="categories">
+                    <i class="fas fa-tags"></i>
+                    分类管理
+                </a>
+                <a href="#" class="admin-nav-item" data-page="statistics">
+                    <i class="fas fa-chart-bar"></i>
+                    统计分析
+                </a>
+                <a href="#" class="admin-nav-item" data-page="users">
+                    <i class="fas fa-users"></i>
+                    用户历史
+                </a>
+            </nav>
+            <div class="admin-actions">
+                <button class="btn-primary" id="add-workflow-btn">
+                    <i class="fas fa-plus"></i>
+                    新增工作流
+                </button>
+                <button class="btn-secondary" id="logout-btn">
+                    <i class="fas fa-sign-out-alt"></i>
+                    登出
+                </button>
+                <a href="index.html" class="btn-secondary">
+                    <i class="fas fa-home"></i>
+                    返回前台
+                </a>
+            </div>
+        </div>
+    </header>
+
+    <!-- 主要内容区域 -->
+    <main class="admin-main">
+        <!-- 工作流管理页面 -->
+        <div id="workflows-page" class="admin-page active">
+            <!-- 搜索和筛选区域 -->
+            <div class="admin-search-section">
+                <div class="admin-search-container">
+                    <div class="admin-search-box">
+                        <i class="fas fa-search"></i>
+                        <input type="text" id="admin-search-input" placeholder="搜索工作流名称、ID或描述...">
+                    </div>
+                    <div class="admin-filter-controls">
+                        <select id="category-filter" class="admin-select">
+                            <option value="">全部分类</option>
+                        </select>
+                        <select id="status-filter" class="admin-select">
+                            <option value="">全部状态</option>
+                            <option value="active">启用</option>
+                            <option value="inactive">禁用</option>
+                        </select>
+                        <button class="btn-secondary" id="export-workflows-btn">
+                            <i class="fas fa-download"></i>
+                            导出
+                        </button>
+                        <button class="btn-secondary" id="import-workflows-btn">
+                            <i class="fas fa-upload"></i>
+                            导入
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 工作流列表 -->
+            <div class="admin-table-container">
+                <table class="admin-table" id="workflows-table">
+                    <thead>
+                        <tr>
+                            <th>
+                                <input type="checkbox" id="select-all-workflows">
+                            </th>
+                            <th>ID</th>
+                            <th>名称</th>
+                            <th>分类</th>
+                            <th>图标</th>
+                            <th>耗时(分钟)</th>
+                            <th>消耗积分</th>
+                            <th>状态</th>
+                            <th>操作</th>
+                        </tr>
+                    </thead>
+                    <tbody id="workflows-table-body">
+                        <!-- 工作流数据将通过JavaScript动态生成 -->
+                    </tbody>
+                </table>
+            </div>
+
+            <!-- 批量操作 -->
+            <div class="admin-batch-actions" id="batch-actions" style="display: none;">
+                <div class="batch-info">
+                    <span id="selected-count">0</span> 个工作流已选中
+                </div>
+                <div class="batch-buttons">
+                    <button class="btn-secondary" id="batch-enable-btn">
+                        <i class="fas fa-check"></i>
+                        批量启用
+                    </button>
+                    <button class="btn-secondary" id="batch-disable-btn">
+                        <i class="fas fa-ban"></i>
+                        批量禁用
+                    </button>
+                    <button class="btn-danger" id="batch-delete-btn">
+                        <i class="fas fa-trash"></i>
+                        批量删除
+                    </button>
+                </div>
+            </div>
+
+            <!-- 分页控件 -->
+            <div class="admin-pagination" id="admin-pagination">
+                <div class="pagination-info">
+                    <span id="admin-pagination-info">显示 1-10 / 共 0 个工作流</span>
+                </div>
+                <div class="pagination-controls">
+                    <button class="pagination-btn" id="admin-first-page">首页</button>
+                    <button class="pagination-btn" id="admin-prev-page">上一页</button>
+                    <div class="pagination-pages" id="admin-pagination-pages"></div>
+                    <button class="pagination-btn" id="admin-next-page">下一页</button>
+                    <button class="pagination-btn" id="admin-last-page">末页</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- 分类管理页面 -->
+        <div id="categories-page" class="admin-page">
+            <div class="categories-container">
+                <div class="categories-header">
+                    <h2>分类管理</h2>
+                    <button class="btn-primary" id="add-category-btn">
+                        <i class="fas fa-plus"></i>
+                        新增分类
+                    </button>
+                </div>
+                <div class="categories-grid" id="categories-grid">
+                    <!-- 分类卡片将通过JavaScript生成 -->
+                </div>
+            </div>
+        </div>
+
+        <!-- 统计分析页面 -->
+        <div id="statistics-page" class="admin-page">
+            <div class="statistics-container">
+                <h2>统计分析</h2>
+                
+                <!-- 统计卡片 -->
+                <div class="stats-cards">
+                    <div class="stat-card">
+                        <div class="stat-icon">
+                            <i class="fas fa-cogs"></i>
+                        </div>
+                        <div class="stat-info">
+                            <div class="stat-number" id="total-workflows">0</div>
+                            <div class="stat-label">总工作流数</div>
+                        </div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-icon">
+                            <i class="fas fa-tags"></i>
+                        </div>
+                        <div class="stat-info">
+                            <div class="stat-number" id="total-categories">0</div>
+                            <div class="stat-label">分类数量</div>
+                        </div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-icon">
+                            <i class="fas fa-check-circle"></i>
+                        </div>
+                        <div class="stat-info">
+                            <div class="stat-number" id="active-workflows">0</div>
+                            <div class="stat-label">启用工作流</div>
+                        </div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-icon">
+                            <i class="fas fa-coins"></i>
+                        </div>
+                        <div class="stat-info">
+                            <div class="stat-number" id="total-balance-cost">0</div>
+                            <div class="stat-label">总积分消耗</div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 分类分布图表 -->
+                <div class="chart-container">
+                    <h3>分类分布</h3>
+                    <div class="category-chart" id="category-chart">
+                        <!-- 图表将通过JavaScript生成 -->
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 用户历史管理页面 -->
+        <div id="users-page" class="admin-page">
+            <div class="users-container">
+                <div class="users-header">
+                    <h2>用户历史管理</h2>
+                    <div class="users-controls">
+                        <div class="users-filters">
+                            <input type="text" id="user-search" class="admin-select" placeholder="搜索用户ID或API密钥...">
+                            <select id="user-status-filter" class="admin-select">
+                                <option value="">全部状态</option>
+                                <option value="active">活跃用户</option>
+                                <option value="inactive">非活跃用户</option>
+                            </select>
+                            <select id="user-sort" class="admin-select">
+                                <option value="lastActivity">按最后活动时间</option>
+                                <option value="totalExecutions">按执行次数</option>
+                                <option value="firstSeen">按首次使用时间</option>
+                            </select>
+                        </div>
+                        <div class="users-actions">
+                            <button class="btn-secondary" id="refresh-users-btn">
+                                <i class="fas fa-sync-alt"></i>
+                                刷新
+                            </button>
+                            <button class="btn-secondary" id="export-users-btn">
+                                <i class="fas fa-download"></i>
+                                导出统计
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 用户统计概览 -->
+                <div class="users-stats">
+                    <div class="stat-card">
+                        <div class="stat-icon">
+                            <i class="fas fa-users"></i>
+                        </div>
+                        <div class="stat-info">
+                            <div class="stat-number" id="total-users">0</div>
+                            <div class="stat-label">总用户数</div>
+                        </div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-icon">
+                            <i class="fas fa-user-check"></i>
+                        </div>
+                        <div class="stat-info">
+                            <div class="stat-number" id="active-users">0</div>
+                            <div class="stat-label">活跃用户</div>
+                        </div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-icon">
+                            <i class="fas fa-play-circle"></i>
+                        </div>
+                        <div class="stat-info">
+                            <div class="stat-number" id="total-user-executions">0</div>
+                            <div class="stat-label">总执行次数</div>
+                        </div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-icon">
+                            <i class="fas fa-calendar-day"></i>
+                        </div>
+                        <div class="stat-info">
+                            <div class="stat-number" id="today-executions">0</div>
+                            <div class="stat-label">今日执行</div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 用户列表 -->
+                <div class="users-list-container">
+                    <div class="users-list-header">
+                        <h3>用户列表</h3>
+                        <div class="list-info">
+                            <span id="users-count-info">显示 0 个用户</span>
+                        </div>
+                    </div>
+                    
+                    <div class="users-table-container">
+                        <table class="admin-table" id="users-table">
+                            <thead>
+                                <tr>
+                                    <th>用户ID</th>
+                                    <th>API密钥</th>
+                                    <th>首次使用</th>
+                                    <th>最后活动</th>
+                                    <th>执行次数</th>
+                                    <th>成功率</th>
+                                    <th>状态</th>
+                                    <th>操作</th>
+                                </tr>
+                            </thead>
+                            <tbody id="users-table-body">
+                                <!-- 用户数据将通过JavaScript动态生成 -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- 用户分页 -->
+                <div class="admin-pagination" id="users-pagination">
+                    <div class="pagination-info">
+                        <span id="users-pagination-info">显示 1-10 / 共 0 个用户</span>
+                    </div>
+                    <div class="pagination-controls">
+                        <button class="pagination-btn" id="users-first-page">首页</button>
+                        <button class="pagination-btn" id="users-prev-page">上一页</button>
+                        <div class="pagination-pages" id="users-pagination-pages"></div>
+                        <button class="pagination-btn" id="users-next-page">下一页</button>
+                        <button class="pagination-btn" id="users-last-page">末页</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <!-- 工作流编辑模态框 -->
+    <div id="workflow-modal" class="admin-modal">
+        <div class="admin-modal-content">
+            <div class="admin-modal-header">
+                <h3 id="modal-title">新增工作流</h3>
+                <button class="admin-modal-close" id="modal-close">
+                    <i class="fas fa-times"></i>
+                </button>
+            </div>
+            <div class="admin-modal-body">
+                <form id="workflow-form" class="admin-form">
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label class="form-label required">工作流ID</label>
+                            <input type="text" id="workflow-id" class="form-input" required>
+                            <small class="form-hint">唯一标识符，建议使用数字</small>
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label required">工作流名称</label>
+                            <input type="text" id="workflow-name" class="form-input" required>
+                        </div>
+                    </div>
+
+                    <div class="form-group">
+                        <label class="form-label required">描述</label>
+                        <textarea id="workflow-description" class="form-textarea" rows="3" required></textarea>
+                    </div>
+
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label class="form-label required">图标</label>
+                            <input type="text" id="workflow-icon" class="form-input" placeholder="🤖" required>
+                            <small class="form-hint">支持emoji或FontAwesome图标</small>
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label required">分类</label>
+                            <input type="text" id="workflow-category" class="form-input" 
+                                   list="category-datalist" placeholder="请选择或输入分类" required>
+                            <datalist id="category-datalist">
+                            </datalist>
+                        </div>
+                    </div>
+
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label class="form-label">封面视频URL</label>
+                            <input type="url" id="workflow-cover-video" class="form-input">
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">封面图片URL</label>
+                            <input type="url" id="workflow-cover-image" class="form-input">
+                        </div>
+                    </div>
+
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label class="form-label required">输出格式</label>
+                            <select id="workflow-output-format" class="form-select" required>
+                                <option value="text">文本</option>
+                                <option value="image">图片</option>
+                                <option value="video">视频</option>
+                                <option value="audio">音频</option>
+                                <option value="file">文件</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label required">预计耗时(分钟)</label>
+                            <input type="number" id="workflow-duration" class="form-input" min="1" required>
+                        </div>
+                    </div>
+
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label class="form-label required">积分消耗</label>
+                            <input type="number" id="workflow-balance-cost" class="form-input" min="0" required>
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">状态</label>
+                            <select id="workflow-status" class="form-select">
+                                <option value="active">启用</option>
+                                <option value="inactive">禁用</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <!-- 输入参数配置 -->
+                    <div class="form-group">
+                        <label class="form-label">输入参数</label>
+                        <div class="inputs-container" id="inputs-container">
+                            <!-- 输入参数将通过JavaScript动态生成 -->
+                        </div>
+                        <button type="button" class="btn-secondary" id="add-input-btn">
+                            <i class="fas fa-plus"></i>
+                            添加参数
+                        </button>
+                    </div>
+                </form>
+            </div>
+            <div class="admin-modal-footer">
+                <button type="button" class="btn-secondary" id="modal-cancel">取消</button>
+                <button type="button" class="btn-primary" id="modal-save">保存</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 确认删除模态框 -->
+    <div id="confirm-modal" class="admin-modal">
+        <div class="admin-modal-content confirm-modal">
+            <div class="admin-modal-header">
+                <h3>确认操作</h3>
+                <button class="admin-modal-close" id="confirm-modal-close">
+                    <i class="fas fa-times"></i>
+                </button>
+            </div>
+            <div class="admin-modal-body">
+                <div class="confirm-content">
+                    <i class="fas fa-exclamation-triangle confirm-icon"></i>
+                    <p id="confirm-message">确定要执行此操作吗？</p>
+                </div>
+            </div>
+            <div class="admin-modal-footer">
+                <button type="button" class="btn-secondary" id="confirm-cancel">取消</button>
+                <button type="button" class="btn-danger" id="confirm-ok">确定</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 用户历史详情模态框 -->
+    <div id="user-history-modal" class="admin-modal">
+        <div class="admin-modal-content" style="max-width: 1200px;">
+            <div class="admin-modal-header">
+                <h3>用户历史详情</h3>
+                <button class="admin-modal-close" id="user-history-modal-close">
+                    <i class="fas fa-times"></i>
+                </button>
+            </div>
+            <div class="admin-modal-body">
+                <!-- 用户基本信息 -->
+                <div class="user-info-section">
+                    <h4>用户信息</h4>
+                    <div class="user-info-grid">
+                        <div class="info-item">
+                            <label>用户ID:</label>
+                            <span id="modal-user-id">-</span>
+                        </div>
+                        <div class="info-item">
+                            <label>API密钥:</label>
+                            <span id="modal-user-key">-</span>
+                        </div>
+                        <div class="info-item">
+                            <label>首次使用:</label>
+                            <span id="modal-first-seen">-</span>
+                        </div>
+                        <div class="info-item">
+                            <label>最后活动:</label>
+                            <span id="modal-last-activity">-</span>
+                        </div>
+                        <div class="info-item">
+                            <label>总执行次数:</label>
+                            <span id="modal-total-executions">-</span>
+                        </div>
+                        <div class="info-item">
+                            <label>成功率:</label>
+                            <span id="modal-success-rate">-</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 执行历史筛选 -->
+                <div class="history-filters-section">
+                    <h4>执行历史筛选</h4>
+                    <div class="history-filters">
+                        <select id="modal-workflow-filter" class="admin-select">
+                            <option value="">全部工作流</option>
+                        </select>
+                        <select id="modal-status-filter" class="admin-select">
+                            <option value="">全部状态</option>
+                            <option value="success">成功</option>
+                            <option value="error">失败</option>
+                            <option value="running">执行中</option>
+                        </select>
+                        <input type="date" id="modal-date-from" class="admin-select">
+                        <input type="date" id="modal-date-to" class="admin-select">
+                        <button class="btn-secondary" id="modal-apply-filters">
+                            <i class="fas fa-filter"></i>
+                            应用筛选
+                        </button>
+                    </div>
+                </div>
+
+                <!-- 执行历史列表 -->
+                <div class="history-list-section">
+                    <h4>执行历史 (<span id="modal-history-count">0</span>)</h4>
+                    <div class="history-table-container">
+                        <table class="admin-table" id="modal-history-table">
+                            <thead>
+                                <tr>
+                                    <th>执行ID</th>
+                                    <th>工作流</th>
+                                    <th>开始时间</th>
+                                    <th>耗时</th>
+                                    <th>参数</th>
+                                    <th>状态</th>
+                                    <th>操作</th>
+                                </tr>
+                            </thead>
+                            <tbody id="modal-history-table-body">
+                                <!-- 历史记录将通过JavaScript动态生成 -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- 历史分页 -->
+                <div class="modal-pagination" id="modal-history-pagination">
+                    <div class="pagination-info">
+                        <span id="modal-pagination-info">显示 1-10 / 共 0 条记录</span>
+                    </div>
+                    <div class="pagination-controls">
+                        <button class="pagination-btn" id="modal-first-page">首页</button>
+                        <button class="pagination-btn" id="modal-prev-page">上一页</button>
+                        <div class="pagination-pages" id="modal-pagination-pages"></div>
+                        <button class="pagination-btn" id="modal-next-page">下一页</button>
+                        <button class="pagination-btn" id="modal-last-page">末页</button>
+                    </div>
+                </div>
+            </div>
+            <div class="admin-modal-footer">
+                <button type="button" class="btn-secondary" id="export-user-history-btn">
+                    <i class="fas fa-download"></i>
+                    导出用户历史
+                </button>
+                <button type="button" class="btn-secondary" id="user-history-modal-close-btn">关闭</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Toast 通知 -->
+    <div id="admin-toast-container" class="admin-toast-container"></div>
+
+    <!-- 加载提示 -->
+    <div id="admin-loading" class="admin-loading hidden">
+        <div class="admin-loading-spinner"></div>
+        <p>处理中...</p>
+    </div>
+
+    <!-- 页面保护脚本 - 必须在admin.js之前加载 -->
+    <script>
+        // 页面保护功能
+        (function() {
+            'use strict';
+            
+            // 从URL获取令牌参数
+            function getTokenFromURL() {
+                const urlParams = new URLSearchParams(window.location.search);
+                return urlParams.get('token');
+            }
+            
+            // 清理URL中的令牌参数
+            function cleanURL() {
+                const url = new URL(window.location);
+                url.searchParams.delete('token');
+                window.history.replaceState({}, document.title, url.pathname);
+            }
+            
+            // 认证检查函数
+            function checkAuthentication() {
+                // 首先检查URL中是否有令牌
+                const urlToken = getTokenFromURL();
+                if (urlToken) {
+                    // 如果URL中有令牌，保存到本地存储
+                    localStorage.setItem('admin_token', urlToken);
+                    // 设置一个临时的过期时间，稍后会从服务器更新
+                    localStorage.setItem('admin_expires', (Date.now() + 24 * 60 * 60 * 1000).toString());
+                    // 清理URL
+                    cleanURL();
+                }
+                
+                const token = localStorage.getItem('admin_token');
+                const expires = localStorage.getItem('admin_expires');
+                
+                // 检查本地存储的令牌
+                if (!token || !expires) {
+                    redirectToLogin('未找到登录信息');
+                    return false;
+                }
+                
+                // 检查令牌是否过期
+                if (Date.now() >= parseInt(expires)) {
+                    localStorage.removeItem('admin_token');
+                    localStorage.removeItem('admin_expires');
+                    redirectToLogin('登录已过期');
+                    return false;
+                }
+                
+                return true;
+            }
+            
+            // 验证服务器端会话
+            async function verifyServerSession() {
+                const token = localStorage.getItem('admin_token');
+                
+                try {
+                    const response = await fetch('/api/admin/verify', {
+                        method: 'GET',
+                        headers: {
+                            'X-Admin-Token': token
+                        }
+                    });
+                    
+                    if (!response.ok) {
+                        throw new Error(`HTTP ${response.status}`);
+                    }
+                    
+                    const data = await response.json();
+                    
+                    if (!data.success) {
+                        throw new Error(data.error || '会话验证失败');
+                    }
+                    
+                    // 更新过期时间
+                    if (data.session && data.session.expiresAt) {
+                        localStorage.setItem('admin_expires', data.session.expiresAt);
+                    }
+                    
+                    return true;
+                } catch (error) {
+                    console.error('服务器会话验证失败:', error);
+                    localStorage.removeItem('admin_token');
+                    localStorage.removeItem('admin_expires');
+                    redirectToLogin('会话验证失败: ' + error.message);
+                    return false;
+                }
+            }
+            
+            // 重定向到登录页面
+            function redirectToLogin(reason) {
+                console.log('重定向到登录页面:', reason);
+                
+                // 更新保护层消息
+                const protectionMessage = document.querySelector('.protection-message');
+                const protectionSubmessage = document.querySelector('.protection-submessage');
+                
+                if (protectionMessage) {
+                    protectionMessage.textContent = '需要登录';
+                }
+                if (protectionSubmessage) {
+                    protectionSubmessage.textContent = reason + '，正在跳转到登录页面...';
+                }
+                
+                // 延迟跳转，让用户看到消息
+                setTimeout(() => {
+                    window.location.href = 'admin-login.html';
+                }, 1500);
+            }
+            
+            // 显示认证成功
+            function showAuthenticationSuccess() {
+                const protectionMessage = document.querySelector('.protection-message');
+                const protectionSubmessage = document.querySelector('.protection-submessage');
+                
+                if (protectionMessage) {
+                    protectionMessage.textContent = '验证成功';
+                }
+                if (protectionSubmessage) {
+                    protectionSubmessage.textContent = '正在加载管理界面...';
+                }
+                
+                // 短暂延迟后显示主要内容
+                setTimeout(() => {
+                    document.body.classList.add('authenticated');
+                }, 500);
+            }
+            
+            // 主要认证流程
+            async function performAuthentication() {
+                try {
+                    // 第一步：检查本地令牌
+                    if (!checkAuthentication()) {
+                        return;
+                    }
+                    
+                    // 第二步：验证服务器会话
+                    const isValid = await verifyServerSession();
+                    if (!isValid) {
+                        return;
+                    }
+                    
+                    // 认证成功
+                    showAuthenticationSuccess();
+                    
+                } catch (error) {
+                    console.error('认证过程出错:', error);
+                    redirectToLogin('认证过程出错');
+                }
+            }
+            
+            // 页面加载时立即执行认证检查
+            if (document.readyState === 'loading') {
+                document.addEventListener('DOMContentLoaded', performAuthentication);
+            } else {
+                performAuthentication();
+            }
+            
+            // 防止直接访问绕过认证
+            let authCheckPassed = false;
+            
+            // 监听页面可见性变化
+            document.addEventListener('visibilitychange', () => {
+                if (!document.hidden && !authCheckPassed) {
+                    // 页面重新可见时重新检查认证
+                    performAuthentication();
+                }
+            });
+            
+            // 定期检查会话状态
+            setInterval(() => {
+                const token = localStorage.getItem('admin_token');
+                const expires = localStorage.getItem('admin_expires');
+                
+                if (!token || !expires || Date.now() >= parseInt(expires)) {
+                    redirectToLogin('会话已过期');
+                }
+            }, 60000); // 每分钟检查一次
+            
+            // 标记认证检查已通过
+            window.addEventListener('load', () => {
+                if (document.body.classList.contains('authenticated')) {
+                    authCheckPassed = true;
+                }
+            });
+            
+        })();
+    </script>
+    
+    <script src="admin.js"></script>
+</body>
+</html>

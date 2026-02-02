@@ -1,0 +1,628 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>零素觉醒工作流平台</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="styles.css">
+    <link rel="stylesheet" href="help-system.css">
+</head>
+
+<body>
+    <!-- 顶部导航栏 -->
+    <header class="header">
+        <div class="header-container">
+            <div class="logo">
+                <i class="fas fa-robot"></i>
+                <span>零素觉醒工作流平台</span>
+            </div>
+            <nav class="nav">
+                <a href="#" class="nav-item active" data-page="store">
+                    <i class="fas fa-store"></i>
+                    工作流商店
+                </a>
+                <a href="#" class="nav-item" data-page="runner">
+                    <i class="fas fa-play"></i>
+                    工作流运行
+                </a>
+                <a href="#" class="nav-item" data-page="history">
+                    <i class="fas fa-history"></i>
+                    执行历史
+                </a>
+                <a href="#" class="nav-item" data-page="gallery">
+                    <i class="fas fa-images"></i>
+                    媒体画廊
+                </a>
+            </nav>
+            <div class="header-actions">
+                <div class="api-status" id="api-status">
+                    <span class="status-indicator" id="status-indicator"></span>
+                    <span class="status-text" id="status-text">检查中...</span>
+                </div>
+                <button class="btn-secondary" id="help-button">
+                    <i class="fas fa-question-circle"></i>
+                    帮助
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- 主要内容区域 -->
+    <main class="main">
+        <!-- 工作流商店页面 -->
+        <div id="store-page" class="page active">
+            <!-- 搜索和筛选区域 -->
+            <div class="search-section">
+                <div class="search-container">
+                    <div class="search-box">
+                        <i class="fas fa-search"></i>
+                        <input type="text" id="search-input" placeholder="搜索工作流...">
+                    </div>
+                    <div class="filter-tabs">
+                        <button class="filter-tab active" data-category="all">
+                            <i class="fas fa-th"></i>
+                            全部
+                        </button>
+                        <button class="filter-tab" data-category="文案策划">
+                            <i class="fas fa-palette"></i>
+                            文案策划
+                        </button>
+                        <button class="filter-tab" data-category="电商内容">
+                            <i class="fas fa-chart-bar"></i>
+                            电商内容
+                        </button>
+                        <button class="filter-tab" data-category="品宣制作">
+                            <i class="fas fa-paint-brush"></i>
+                            品宣制作
+                        </button>
+                        <button class="filter-tab" data-category="自媒体运营">
+                            <i class="fas fa-cut"></i>
+                            自媒体运营
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 工作流卡片网格 -->
+            <div class="workflows-grid" id="workflows-grid">
+                <!-- 工作流卡片将通过JavaScript动态生成 -->
+            </div>
+
+            <!-- 分页控件 -->
+            <div class="pagination-container" id="pagination-container">
+                <div class="pagination-info">
+                    <div class="page-size-selector">
+                        <label for="page-size-select">每页显示：</label>
+                        <select id="page-size-select" class="page-size-select">
+                            <option value="12" selected>12个</option>
+                            <option value="24">24个</option>
+                            <option value="36">36个</option>
+                            <option value="50">50个</option>
+                        </select>
+                    </div>
+                    <div class="pagination-stats">
+                        <span id="pagination-stats-text">显示 1-12 / 共 0 个工作流</span>
+                        <span class="keyboard-hint">（可使用 ← → 键翻页）</span>
+                    </div>
+                </div>
+                <div class="pagination-controls">
+                    <button class="pagination-btn" id="first-page-btn" title="首页">
+                        <i class="fas fa-angle-double-left"></i>
+                    </button>
+                    <button class="pagination-btn" id="prev-page-btn" title="上一页">
+                        <i class="fas fa-angle-left"></i>
+                    </button>
+                    <div class="pagination-pages" id="pagination-pages">
+                        <!-- 页码按钮将通过JavaScript生成 -->
+                    </div>
+                    <button class="pagination-btn" id="next-page-btn" title="下一页">
+                        <i class="fas fa-angle-right"></i>
+                    </button>
+                    <button class="pagination-btn" id="last-page-btn" title="末页">
+                        <i class="fas fa-angle-double-right"></i>
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- 工作流运行页面 -->
+        <div id="runner-page" class="page">
+            <div class="runner-container">
+                <!-- 左侧：工作流信息 -->
+                <div class="workflow-info-panel">
+                    <div class="workflow-header">
+                        <div class="workflow-icon">
+                            <i class="fas fa-robot"></i>
+                        </div>
+                        <div class="workflow-details">
+                            <h2 id="selected-workflow-name">请选择工作流</h2>
+                            <p id="selected-workflow-desc">从工作流商店选择一个工作流开始使用</p>
+                        </div>
+                    </div>
+
+                    <!-- 参数输入区域 -->
+                    <div class="parameters-section">
+                        <h3>参数配置</h3>
+                        <div id="parameters-form" class="parameters-form">
+                            <div class="no-workflow-selected">
+                                <i class="fas fa-arrow-left"></i>
+                                <p>请先从工作流商店选择一个工作流</p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- 执行按钮 -->
+                    <div class="execution-controls">
+                        <button id="run-sync-btn" class="btn-secondary-hide" disabled>
+                        </button>
+                        <button id="run-async-btn" class="btn-primary" disabled>
+                            <i class="fas fa-play"></i>
+                            执行工作流
+                        </button>
+                        <button id="cancel-execution-btn" class="btn-danger" style="display: none;">
+                            <i class="fas fa-stop"></i>
+                            取消执行
+                        </button>
+                    </div>
+                    
+                    
+                    <div id="balance-warning" class="balance-warning hidden">
+                        <div class="balance-warning-icon">
+                            <i class="fas fa-wallet"></i>
+                        </div>
+                        <div class="balance-warning-text">
+                            <strong>余额不足，功能已禁用</strong>
+                            <span>请前往充值后刷新页面以继续使用。如需协助请联系管理员。</span>
+                        </div>
+                    </div>
+
+                    <!-- 执行进度 -->
+                    <div class="execution-progress" id="execution-progress" style="display: none;">
+                        <div class="progress-bar">
+                            <div class="progress-fill" id="progress-fill"></div>
+                        </div>
+                        <div class="progress-text" id="progress-text">0%</div>
+                    </div>
+
+                    <!-- 再做一个按钮 -->
+                    <div class="repeat-execution" id="repeat-execution" style="display: none;">
+                        <button id="repeat-workflow-btn" class="btn-secondary">
+                            <i class="fas fa-plus"></i>
+                            再做一个
+                        </button>
+                    </div>
+                </div>
+
+                <!-- 右侧：执行结果 -->
+                <div class="execution-results-panel">
+                    <div class="results-header">
+                        <h3>执行结果</h3>
+                        <div class="execution-status" id="execution-status">
+                            <span class="status-indicator idle"></span>
+                            <span class="status-text">等待执行</span>
+                        </div>
+                    </div>
+
+                    <div class="results-content" id="results-content">
+                        <div class="empty-state">
+                            <i class="fas fa-play-circle"></i>
+                            <p>执行工作流后，结果将在这里显示</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 执行历史页面 -->
+        <div id="history-page" class="page">
+            <div class="history-container">
+                <div class="history-header">
+                    <h2>执行历史</h2>
+                    <div class="history-controls">
+                        <div class="history-filters">
+                            <select id="history-status-filter" class="filter-select">
+                                <option value="all">全部状态</option>
+                                <option value="success">成功</option>
+                                <option value="error">失败</option>
+                                <option value="running">执行中</option>
+                            </select>
+                            <select id="history-type-filter" class="filter-select">
+                                <option value="all">全部类型</option>
+                                <option value="sync">同步执行</option>
+                                <option value="async">异步执行</option>
+                            </select>
+                        </div>
+                        <div class="history-actions">
+                            <button id="batch-query-btn" class="btn-primary">
+                                <i class="fas fa-search"></i>
+                                批量查询
+                            </button>
+                            <button id="export-history-btn" class="btn-secondary">
+                                <i class="fas fa-download"></i>
+                                导出
+                            </button>
+                            <button id="refresh-history-btn" class="btn-secondary">
+                                <i class="fas fa-sync-alt"></i>
+                                刷新
+                            </button>
+                            <button id="clear-history-btn" class="btn-danger">
+                                <i class="fas fa-trash"></i>
+                                清空历史
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 历史统计 -->
+                <div class="history-stats" id="history-stats">
+                    <div class="stat-card">
+                        <div class="stat-icon success">
+                            <i class="fas fa-check-circle"></i>
+                        </div>
+                        <div class="stat-info">
+                            <div class="stat-number" id="success-count">0</div>
+                            <div class="stat-label">成功执行</div>
+                        </div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-icon error">
+                            <i class="fas fa-times-circle"></i>
+                        </div>
+                        <div class="stat-info">
+                            <div class="stat-number" id="error-count">0</div>
+                            <div class="stat-label">执行失败</div>
+                        </div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-icon running">
+                            <i class="fas fa-clock"></i>
+                        </div>
+                        <div class="stat-info">
+                            <div class="stat-number" id="total-time">0</div>
+                            <div class="stat-label">总耗时</div>
+                        </div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-icon info">
+                            <i class="fas fa-list"></i>
+                        </div>
+                        <div class="stat-info">
+                            <div class="stat-number" id="total-count">0</div>
+                            <div class="stat-label">总执行次数</div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="history-list" id="history-list">
+                    <!-- 历史记录将通过JavaScript动态生成 -->
+                </div>
+            </div>
+        </div>
+
+        <!-- 媒体画廊页面 -->
+        <div id="gallery-page" class="page">
+            <div class="gallery-container">
+                <div class="gallery-header">
+                    <h2>媒体画廊</h2>
+                    <div class="gallery-controls">
+                        <div class="gallery-filters">
+                            <select id="gallery-type-filter" class="filter-select">
+                                <option value="all">全部媒体</option>
+                                <option value="image">图片</option>
+                                <option value="video">视频</option>
+                            </select>
+                            <select id="gallery-workflow-filter" class="filter-select">
+                                <option value="all">全部工作流</option>
+                            </select>
+                        </div>
+                        <div class="gallery-actions">
+                            <button id="gallery-view-grid" class="btn-small active">
+                                <i class="fas fa-th"></i>
+                                网格
+                            </button>
+                            <button id="gallery-view-list" class="btn-small">
+                                <i class="fas fa-list"></i>
+                                列表
+                            </button>
+                            <button id="refresh-gallery-btn" class="btn-secondary">
+                                <i class="fas fa-sync-alt"></i>
+                                刷新
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 画廊统计 -->
+                <div class="gallery-stats" id="gallery-stats">
+                    <div class="stat-card">
+                        <div class="stat-icon image">
+                            <i class="fas fa-image"></i>
+                        </div>
+                        <div class="stat-info">
+                            <div class="stat-number" id="image-count">0</div>
+                            <div class="stat-label">图片数量</div>
+                        </div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-icon video">
+                            <i class="fas fa-video"></i>
+                        </div>
+                        <div class="stat-info">
+                            <div class="stat-number" id="video-count">0</div>
+                            <div class="stat-label">视频数量</div>
+                        </div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-icon workflow">
+                            <i class="fas fa-cogs"></i>
+                        </div>
+                        <div class="stat-info">
+                            <div class="stat-number" id="workflow-count">0</div>
+                            <div class="stat-label">涉及工作流</div>
+                        </div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-icon total">
+                            <i class="fas fa-folder-open"></i>
+                        </div>
+                        <div class="stat-info">
+                            <div class="stat-number" id="total-media-count">0</div>
+                            <div class="stat-label">总媒体数</div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="gallery-content" id="gallery-content">
+                    <!-- 媒体内容将通过JavaScript动态生成 -->
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <!-- 工作流详情模态框 -->
+    <div id="workflow-modal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3 id="modal-workflow-name">工作流详情</h3>
+                <button class="modal-close" id="modal-close">
+                    <i class="fas fa-times"></i>
+                </button>
+            </div>
+            <div class="modal-body">
+                <div class="workflow-detail-info">
+                    <div class="detail-icon">
+                        <span id="modal-workflow-icon">🤖</span>
+                    </div>
+                    <div class="detail-content">
+                        <h4 id="modal-workflow-title">工作流名称</h4>
+                        <p id="modal-workflow-description">工作流描述</p>
+                        <div class="detail-meta">
+                            <span class="category-tag" id="modal-workflow-category">分类</span>
+                            <span class="output-format" id="modal-workflow-output">输出格式</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="workflow-inputs-preview">
+                    <h5>输入参数</h5>
+                    <div id="modal-inputs-list" class="inputs-preview-list">
+                        <!-- 参数预览将通过JavaScript生成 -->
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button class="btn-secondary" id="modal-cancel">取消</button>
+                <button class="btn-primary" id="modal-use-workflow">使用此工作流</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 加载提示 -->
+    <div id="loading" class="loading hidden">
+        <div class="loading-spinner"></div>
+        <p>加载中...</p>
+    </div>
+
+    <!-- 历史记录详情模态框 -->
+    <div id="history-detail-modal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3>执行详情</h3>
+                <button class="modal-close" id="history-modal-close">
+                    <i class="fas fa-times"></i>
+                </button>
+            </div>
+            <div class="modal-body">
+                <div class="detail-section">
+                    <h4>基本信息</h4>
+                    <div class="detail-grid">
+                        <div class="detail-item">
+                            <label>工作流名称:</label>
+                            <span id="detail-workflow-name">-</span>
+                        </div>
+                        <div class="detail-item">
+                            <label>执行状态:</label>
+                            <span id="detail-status" class="status-badge">-</span>
+                        </div>
+                        <div class="detail-item">
+                            <label>执行类型:</label>
+                            <span id="detail-type">-</span>
+                        </div>
+                        <div class="detail-item">
+                            <label>开始时间:</label>
+                            <span id="detail-start-time">-</span>
+                        </div>
+                        <div class="detail-item">
+                            <label>结束时间:</label>
+                            <span id="detail-end-time">-</span>
+                        </div>
+                        <div class="detail-item">
+                            <label>执行耗时:</label>
+                            <span id="detail-duration">-</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="detail-section">
+                    <h4>输入参数</h4>
+                    <div class="parameters-display" id="detail-parameters">
+                        <!-- 参数将通过JavaScript生成 -->
+                    </div>
+                </div>
+
+                <div class="detail-section">
+                    <h4>执行结果</h4>
+                    <div class="results-display" id="detail-results">
+                        <!-- 结果将通过JavaScript生成 -->
+                    </div>
+                </div>
+
+                <div class="detail-section" id="error-section" style="display: none;">
+                    <h4>错误信息</h4>
+                    <div class="error-display" id="detail-error">
+                        <!-- 错误信息将通过JavaScript生成 -->
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button class="btn-secondary" id="copy-details-btn">
+                    <i class="fas fa-copy"></i>
+                    复制详情
+                </button>
+                <button class="btn-primary" id="rerun-workflow-btn">
+                    <i class="fas fa-redo"></i>
+                    重新执行
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Toast 通知 -->
+    <div id="toast-container" class="toast-container"></div>
+
+    <!-- 悬浮定制按钮 -->
+    <div class="floating-custom-btn" id="floating-custom-btn">
+        <i class="fas fa-magic"></i>
+        <span>找不到想要的工作流？联系我们定制！</span>
+    </div>
+
+    <!-- 工作流定制弹窗 -->
+    <div id="custom-workflow-modal" class="modal">
+        <div class="modal-content custom-modal-content">
+            <div class="custom-modal-header">
+                <h3>工作流定制</h3>
+                <p class="custom-modal-subtitle">专属定制您的创意工作流</p>
+                <button class="modal-close" id="custom-modal-close">
+                    <i class="fas fa-times"></i>
+                </button>
+            </div>
+            <div class="custom-modal-body">
+                <form id="custom-workflow-form">
+                    <!-- 联系方式 -->
+                    <div class="form-group">
+                        <label class="form-label required">联系方式</label>
+                        <div class="contact-input-group">
+                            <select class="contact-type-select" id="contact-type">
+                                <option value="phone">手机号</option>
+                                <option value="email">邮箱</option>
+                                <option value="wechat">微信号</option>
+                            </select>
+                            <input type="text" class="form-input contact-input" id="contact-info" placeholder="请输入联系方式" required>
+                        </div>
+                    </div>
+
+                    <!-- 对标效果视频链接 -->
+                    <div class="form-group">
+                        <label class="form-label required">对标效果视频链接</label>
+                        <input type="url" class="form-input" id="reference-video" placeholder="粘贴抖音、小红书或视频号分享链接" required>
+                    </div>
+
+                    <!-- 对标效果视频截图 -->
+                    <div class="form-group">
+                        <label class="form-label required">对标效果视频截图</label>
+                        <div class="file-upload-area custom-upload-area" id="screenshot-upload">
+                            <div class="upload-content">
+                                <i class="fas fa-plus upload-icon"></i>
+                                <p class="upload-text">点击上传或拖拽图片</p>
+                                <p class="upload-hint">支持 JPG、PNG 格式，最大 10MB</p>
+                            </div>
+                            <input type="file" id="screenshot-file" accept="image/*" style="display: none;">
+                        </div>
+                        <div class="uploaded-files" id="uploaded-screenshots"></div>
+                    </div>
+
+                    <!-- 预算价格区间 -->
+                    <div class="form-group">
+                        <label class="form-label required">预算价格区间</label>
+                        <div class="price-options">
+                            <div class="price-option" data-value="A">
+                                <div class="price-label">A</div>
+                                <div class="price-range">¥1,500 - ¥3,000</div>
+                            </div>
+                            <div class="price-option" data-value="B">
+                                <div class="price-label">B</div>
+                                <div class="price-range">¥3,000 - ¥5,000</div>
+                            </div>
+                            <div class="price-option" data-value="C">
+                                <div class="price-label">C</div>
+                                <div class="price-range">¥5,000 以上</div>
+                            </div>
+                        </div>
+                        <input type="hidden" id="selected-price" name="price-range" required>
+                    </div>
+
+                    <!-- 详细需求描述 -->
+                    <div class="form-group">
+                        <label class="form-label">详细需求描述</label>
+                        <textarea class="form-input form-textarea" id="requirement-description" placeholder="请详细描述您的工作流需求，包括输入输出要求、特殊功能等..." rows="4"></textarea>
+                    </div>
+                </form>
+            </div>
+            <div class="custom-modal-footer">
+                <button class="btn-secondary" id="custom-cancel-btn">取消</button>
+                <button class="btn-primary" id="custom-submit-btn">提交需求</button>
+            </div>
+        </div>
+    </div>
+    
+        <!-- 页脚备案信息 -->
+    <footer class="footer">
+        <div class="footer-container">
+            <div class="footer-content">
+                <div class="company-info">
+                    <p class="company-name">杭州零素觉醒科技有限公司</p>
+                    <div class="beian-info">
+                        <a href="https://beian.miit.gov.cn/" target="_blank" rel="noopener noreferrer" class="beian-link">
+                            <i class="fas fa-shield-alt"></i>
+                            浙ICP备2025157759号
+                        </a>
+                        <a href="https://beian.miit.gov.cn/" target="_blank" rel="noopener noreferrer" class="beian-link">
+                            <i class="fas fa-shield-alt"></i>
+                            浙公网安备33019202002662号
+                        </a>
+                    </div>
+                </div>
+                <div class="footer-links">
+                    <a href="#" class="footer-link">服务条款</a>
+                    <span class="separator">|</span>
+                    <a href="#" class="footer-link">隐私政策</a>
+                    <span class="separator">|</span>
+                    <a href="#" class="footer-link">联系我们</a>
+                </div>
+                <div class="copyright">
+                    <p>&copy; 2025 杭州零素觉醒科技有限公司 版权所有</p>
+                </div>
+            </div>
+        </div>
+    </footer>
+
+
+    <script src="drag-upload-utils.js"></script>
+    <script src="help.js"></script>
+    <script src="help-system.js"></script>
+    <script src="app.js"></script>
+</body>
+
+</html>

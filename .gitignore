@@ -1,0 +1,41 @@
+# 环境变量文件（包含敏感信息）
+.env
+
+# 依赖目录
+node_modules/
+
+# 用户上传的文件
+uploads/
+
+# 私钥文件
+*.pem
+coze_private_key.pem
+
+# 日志文件
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+
+# 操作系统文件
+.DS_Store
+Thumbs.db
+
+# IDE 配置
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# 备份文件
+*.backup.*
+
+# 用户数据
+user_history/
+data/
+
+# Coze 私钥目录
+coze/
+
+# 环境配置文件（非示例）
+env

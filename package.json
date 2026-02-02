@@ -1,0 +1,42 @@
+{
+  "name": "coze-workflow-platform",
+  "version": "2.0.0",
+  "description": "Coze工作流平台 - 重构版本，提供现代化的工作流商店和执行界面",
+  "main": "simple-server.js",
+  "type": "module",
+  "scripts": {
+    "start": "node simple-server.js",
+    "dev": "node --watch simple-server.js",
+    "test": "echo \"Error: no test specified\" && exit 1"
+  },
+  "keywords": [
+    "coze",
+    "workflow",
+    "ai",
+    "automation",
+    "api"
+  ],
+  "author": "Your Name",
+  "license": "MIT",
+  "dependencies": {
+    "@coze/api": "^1.0.0",
+    "@supabase/supabase-js": "^2.84.0",
+    "axios": "^1.6.0",
+    "dotenv": "^17.2.3",
+    "express": "^4.18.0",
+    "multer": "^1.4.4",
+    "cos-nodejs-sdk-v5": "^2.12.0",
+    "sharp": "^0.34.4"
+  },
+  "engines": {
+    "node": ">=16.0.0"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/your-username/coze-workflow-platform.git"
+  },
+  "bugs": {
+    "url": "https://github.com/your-username/coze-workflow-platform/issues"
+  },
+  "homepage": "https://github.com/your-username/coze-workflow-platform#readme"
+}
